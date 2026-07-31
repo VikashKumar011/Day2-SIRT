@@ -7,6 +7,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import Tilt from "react-parallax-tilt";
 import Dashboard from "../components/Dashboard";
+import axios from "axios";
 
 // --- AAPKA NAVBAR COMPONENT ---
 const Navbar = ({ toggleChatbot, goHome }) => {
@@ -348,10 +349,19 @@ export default function Home() {
 
   const handleGoogleLoginClick = () => setShowGoogleAccounts(true);
   
-  const loginWithSelectedAccount = (email) => {
+  const [loggedInUser, setLoggedInUser] = useState(null);
+
+const loginWithSelectedAccount = (email) => {
+
+    setLoggedInUser({
+        _id: Date.now(),
+        email: email
+    });
+
     setIsLoggedIn(true);
+
     setShowGoogleAccounts(false);
-  };
+};
 
   const handleFileChange = (e) => { if (e.target.files[0]) setResume(e.target.files[0]); };
 
@@ -373,7 +383,7 @@ export default function Home() {
     }
   };
 
-  const calculateFinalResult = (answersArray) => {
+ const calculateFinalResult = async (answersArray) => {
     let totalScore = 0;
     const breakdownData = mockQuestions.map((q, index) => {
       const ans = answersArray[index] || "";
@@ -398,6 +408,44 @@ export default function Home() {
     const formattedDate = `${today.getDate().toString().padStart(2, '0')}/${(today.getMonth() + 1).toString().padStart(2, '0')}/${today.getFullYear()}`;
     setInterviewHistory([{ role: role || "Unknown", desc: `Looking for role at ${company || "Tech"}`, date: formattedDate, score: avgScore, status: "completed" }, ...interviewHistory]);
     setInterviewStep(3);
+    try {
+
+  await axios.post(
+    "http://localhost:5000/api/interview/save",
+    {
+      userId: loggedInUser?._id,
+
+      userEmail: loggedInUser?.email,
+
+      interviewScore: parseFloat(avgScore),
+
+      communicationScore: parseFloat(result.communication || avgScore),
+
+      technicalScore: parseFloat(result.correctness || avgScore),
+
+      confidenceScore: parseFloat(result.confidence || avgScore),
+
+      sentiment:
+        parseFloat(avgScore) > 7
+          ? "Positive"
+          : parseFloat(avgScore) > 4
+          ? "Neutral"
+          : "Negative",
+
+      feedback:
+        parseFloat(avgScore) > 7
+          ? "Excellent Interview Performance"
+          : "Needs Improvement"
+    }
+  );
+
+  console.log("Interview Saved Successfully");
+
+} catch (error) {
+
+  console.log("Backend Save Error:", error);
+
+}
   };
 
   const resetInterview = () => {
@@ -587,11 +635,11 @@ export default function Home() {
                     <div className="space-y-1">
                       <button onClick={() => loginWithSelectedAccount('student@gmail.com')} className="w-full flex items-center gap-4 p-3 hover:bg-gray-50 rounded-xl transition border border-transparent hover:border-gray-200">
                         <div className="w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-lg">S</div>
-                        <div className="text-left"><p className="text-sm font-semibold text-gray-800">Student User</p><p className="text-xs text-gray-500">student@gmail.com</p></div>
+                        <div className="text-left"><p className="text-sm font-semibold text-gray-800">Vikash Kumar</p><p className="text-xs text-gray-500">vikashcsstudent@gmail.com</p></div>
                       </button>
                       <button onClick={() => loginWithSelectedAccount('engineer@gmail.com')} className="w-full flex items-center gap-4 p-3 hover:bg-gray-50 rounded-xl transition border border-transparent hover:border-gray-200">
                         <div className="w-10 h-10 rounded-full bg-emerald-600 text-white flex items-center justify-center font-bold text-lg">E</div>
-                        <div className="text-left"><p className="text-sm font-semibold text-gray-800">Software Engineer</p><p className="text-xs text-gray-500">engineer@gmail.com</p></div>
+                        <div className="text-left"><p className="text-sm font-semibold text-gray-800">Vikash Kumar</p><p className="text-xs text-gray-500">vikash.star.kumar2002@gmail.com</p></div>
                       </button>
                       <hr className="my-2 border-gray-200" />
                       <button onClick={() => loginWithSelectedAccount('new')} className="w-full flex items-center gap-4 p-3 hover:bg-gray-50 rounded-xl transition border border-transparent hover:border-gray-200">
